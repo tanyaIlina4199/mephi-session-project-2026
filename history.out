@@ -1,0 +1,127 @@
+    1  hostname
+    2  ping -c 4 8.8.8.8 | tee ~/ping.out
+    3  ip -4 -br addr show enp0s1
+    4  sudo poweroff
+    5  ip -4 -br addr show enp0s1
+    6  sudo dnf update
+    7  echo $?
+    8  getenforce
+    9  matchpathcon /etc/passwd
+   10  sudo dnf install nginx libcap-ng-utils
+   11  dnf download --destdir=/tmp tcpdump
+   12  ls -1 /tmp/tcpdump-*.rpm
+   13  sudo rpm -ivh /tmp/tcpdump-4.99.5-1.red80.x86_64.rpm
+   14  rpm -q tcpdump
+   15  sudo dnf history | tee ~/dnf.out
+   16  sudo poweroff
+   17  lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+   18  sudo parted -s /dev/sdb mklabel gpt mkpart primary ext4 1MiB 100%
+   19  lsblk /dev/sdb
+   20  sudo mkfs.ext4 -L MEPHI_WEB /dev/sdb1
+   21  lsblk -f /dev/sdb
+   22  sudo mkdir -p /mephi-web
+   23  printf '%s\n' 'LABEL=MEPHI_WEB /mephi-web ext4 defaults 0 2' | sudo tee -a /etc/fstab
+   24  sudo systemctl daemon-reload
+   25  sudo mount /mephi-web
+   26  findmnt -no SOURCE,FSTYPE,TARGET /mephi-web
+   27  sudo systemctl enable --now nginx
+   28  systemctl is-active nginx
+   29  systemctl is-enabled nginx
+   30  sudo journalctl -u nginx -b --no-pager | tee ~/journalctl.out
+   31  sudo groupadd developers
+   32  sudo groupadd -g 4444 curators
+   33  sudo useradd -m -u 5501 -G developers user1
+   34  sudo useradd -m -u 5502 -G developers user2
+   35  sudo useradd -m -u 5503 -G developers user3
+   36  sudo useradd -m -G curators curator1
+   37  sudo useradd -m -G curators curator2
+   38  getent group developers curators
+   39  history -a
+   40  sudo poweroff
+   41  exit
+   42  sudo getfacl -p /data/mephi-2026
+   43  sudo install -d -o root -g developers -m 2770 /data/mephi-2026
+   44  sudo setfacl -m g:curators:rx,d:u::rwx,d:g::rwx,d:g:curators:rx,d:o::--- /data/mephi-2026
+   45  sudo getfacl -p /data/mephi-2026
+   46  sudo -u user1 sh -c 'echo "Created by user1" > /data/mephi-2026/acl-test.txt'
+   47  sudo -u user2 sh -c 'echo "Updated by user2" >> /data/mephi-2026/acl-test.txt'
+   48  sudo -u curator1 cat /data/mephi-2026/acl-test.txt
+   49  sudo -u curator1 sh -c 'echo "Curator test" >> /data/mephi-2026/acl-test.txt'
+   50  cat /data/mephi-2026/acl-test.txt
+   51  stat -c '%a %U:%G %n' /usr/sbin/tcpdump
+   52  getcap /usr/sbin/tcpdump
+   53  sudo -u user1 timeout 5s /usr/sbin/tcpdump -i lo -p -nn -c 1
+   54  sudo chmod 0750 /usr/sbin/tcpdump
+   55  sudo setfacl -m u:user1:rx /usr/sbin/tcpdump
+   56  sudo setcap cap_net_raw=ep /usr/sbin/tcpdump
+   57  getcap /usr/sbin/tcpdump | tee ~/getcap.out
+   58  ping -q -c 5 127.0.0.1 >/dev/null & sudo -u user1 timeout 8s /usr/sbin/tcpdump -i lo -p -nn -c 1 icmp
+   59  getenforce
+   60  ls -Zd /mephi-web
+   61  sudo nginx -T 2>&1 | grep -nE '^# configuration file|^[[:space:]]*(listen|server_name|root)[[:space:]]'
+   62  sudo semanage fcontext -a -t httpd_sys_content_t '/mephi-web(/.*)?'
+   63  sudo dnf install /usr/sbin/semanage
+   64  sudo semanage fcontext -a -t httpd_sys_content_t '/mephi-web(/.*)?'
+   65  sudo restorecon -Rv /mephi-web
+   66  ls -Zd /mephi-web
+   67  sudo nano /etc/nginx/nginx.conf
+   68  sudo nginx -t
+   69  sudo systemctl reload nginx
+   70  cat /etc/pam.d/login
+   71  sudo cp -a /etc/pam.d/login /root/pam-login.bak
+   72  sudo nano /etc/pam.d/login
+   73  grep '^account' /etc/pam.d/login
+   74  grep '^PASS_MAX_DAYS' /etc/login.defs
+   75  grep 'pam_pwquality' /etc/pam.d/system-auth
+   76  grep -n 'minlen' /etc/security/pwquality.conf
+   77  sudo sed -i 's/^PASS_MAX_DAYS[[:space:]].*/PASS_MAX_DAYS 90/' /etc/login.defs
+   78  sudo sed -i 's/^# minlen = 8$/minlen = 12/' /etc/security/pwquality.conf
+   79  grep '^PASS_MAX_DAYS' /etc/login.defs
+   80  grep '^minlen' /etc/security/pwquality.conf
+   81  sudo passwd user1
+   82  sudo passwd user2
+   83  sudo passwd user3
+   84  sudo passwd curator1
+   85  sudo passwd curator2
+   86  for u in labadmin user1 user2 user3 curator1 curator2; do sudo chage -M 90 "$u"; done
+   87  chage -l labadmin
+   88  sudo chage -l user1
+   89  sudo chage -M 90 user1
+   90  sudo chage -M 90 user2
+   91  sudo chage -M 90 user3
+   92  sudo chage -M 90 curator1
+   93  sudo chage -M 90 curator2
+   94  sudo chage -l user1
+   95  sudo journalctl -b --no-pager | grep -F 'pam_succeed_if(login:account)' | tail -n 10
+   96  sudo passwd -S curator1
+   97  sudo journalctl -b _COMM=login -n 25 --no-pager
+   98  sudo journalctl -b --no-pager | grep -F 'pam_succeed_if(login:account)' | tail -n 10
+   99  printf '%s\n' 'Hello from Student: М265236' | sudo tee /mephi-web/index.html
+  100  sudo restorecon -v /mephi-web/index.html
+  101  curl http://localhost/ | tee ~/curl.out
+  102  history -a
+  103  sudo reboot
+  104  findmnt -no SOURCE,FSTYPE,TARGET /mephi-web
+  105  systemctl is-active nginx
+  106  getenforce
+  107  curl -fsS http://localhost/
+  108  sudo -u curator1 cat /data/mephi-2026/acl-test.txt
+  109  getcap /usr/sbin/tcpdump
+  110  ping -q -c 5 127.0.0.1 >/dev/null & sudo -u user1 timeout 8s /usr/sbin/tcpdump -i lo -p -nn -c 1 icmp
+  111  getent passwd user1 user2 user3
+  112  clear
+  113  curl -fsS http://localhost/
+  114  mkdir -p ~/mephi-session-project-2026
+  115  cd ~/mephi-session-project-2026
+  116  cp ~/ping.out .
+  117  stat /data/mephi-2026 /mephi-web > stat.out
+  118  getcap /usr/sbin/tcpdump > getcap.out
+  119  sudo dnf history > dnf.out
+  120  sudo journalctl -u nginx -b --no-pager > journalctl.out
+  121  getenforce > getenforce.out
+  122  curl -fsS http://localhost/ > curl.out
+  123  ls -l
+  124  cp /etc/fstab /etc/passwd /etc/group /etc/security/pwquality.conf 
+  125  cp /etc/fstab /etc/passwd /etc/group /etc/security/pwquality.conf .
+  126  sudo awk 'BEGIN {FS=OFS=":"} $2 ~ /[^!*]/ {$2="[REDACTED]"} {print}' /etc/shadow > shadow
+  127  history > history.out
